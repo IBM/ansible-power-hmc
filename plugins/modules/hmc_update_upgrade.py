@@ -255,30 +255,13 @@ from ansible_collections.ibm.power_hmc.plugins.module_utils.hmc_exceptions impor
 from ansible_collections.ibm.power_hmc.plugins.module_utils.hmc_exceptions import VersionError
 import sys
 import logging
-import re
 import os
+import glob
+import shlex
 LOG_FILENAME = "/tmp/ansible_power_hmc_{0}.log".format(os.getpid())
 logger = logging.getLogger(__name__)
 
 HMC_REBOOT_TIMEOUT = 60
-
-# Whitelist: valid IPv4, IPv6, and hostname/FQDN characters only
-_SAFE_HOST = re.compile(
-    r'^('
-    r'(\d{1,3}\.){3}\d{1,3}'                               # IPv4
-    r'|'
-    r'[0-9a-fA-F:]{2,39}'                                  # IPv6
-    r'|'
-    r'[a-zA-Z0-9]([a-zA-Z0-9\-\.]{0,251}[a-zA-Z0-9])?'   # hostname / FQDN
-    r')$'
-)
-
-
-def _validate_hmc_host(module, hmc_host):
-    """Raise fail_json immediately if hmc_host contains shell-unsafe characters."""
-    if not _SAFE_HOST.match(hmc_host.strip()):
-        module.fail_json(msg="Invalid hmc_host value: '%s'. "
-                             "Must be a valid IPv4, IPv6, or hostname." % hmc_host)
 
 
 def init_logger():
@@ -354,31 +337,41 @@ def command_option_checker(config):
             raise ParameterError("unsupported parameters: %s" % (', '.join(collate)))
 
 
-def remove_image_from_hmc(module, params):
-    hmc_host = params['hmc_host']
-    _validate_hmc_host(module, hmc_host)
+def hmc_ssh_cmd(params, remote_cmd):
+    """Build the argument list for running remote_cmd on the HMC over sshpass/ssh.
+
+    No local shell is involved, so user/password/host are always exactly one argument each.
+    '--' ends ssh option parsing so a value such as hmc_user='-oProxyCommand=...' cannot be
+    taken as an ssh option. remote_cmd is a string that the HMC shell will parse, so any
+    user supplied value inside it must be quoted with shlex.quote by the caller.
+    """
     hmc_user = params['hmc_auth']['username']
     password = params['hmc_auth']['password']
-    list_on_hmc = 'sshpass -p {0} ssh {1}@{2} ls network_install'.format(password, hmc_user, hmc_host)
-    rc, out, err = module.run_command(list_on_hmc)
+    hmc_host = params['hmc_host']
+    return ['sshpass', '-p', password, 'ssh', '--', '{0}@{1}'.format(hmc_user, hmc_host), remote_cmd]
+
+
+def run_hmc_ssh(module, params, remote_cmd):
+    cmd = hmc_ssh_cmd(params, remote_cmd)
+    # Never log the password (index 2 of the argument list)
+    logger.debug("Executing command: %s", ' '.join(cmd[:2] + ['*****'] + cmd[3:]))
+    # expand_user_and_vars=False keeps '$' and '~' in the password literal
+    return module.run_command(cmd, expand_user_and_vars=False)
+
+
+def remove_image_from_hmc(module, params):
+    rc, out, err = run_hmc_ssh(module, params, 'ls network_install')
     if rc == 0:
-        rm_install_path = 'sshpass -p {0} ssh {1}@{2} rm -rf network_install'.format(password, hmc_user, hmc_host)
-        rc1, out1, err1 = module.run_command(rm_install_path)
+        rc1, out1, err1 = run_hmc_ssh(module, params, 'rm -rf network_install')
         if rc1 != 0:
             logger.debug("Removal of 'network_install' directory failed")
 
 
 def check_image_in_hmc(module, params):
-    hmc_host = params['hmc_host']
-    _validate_hmc_host(module, hmc_host)
-    hmc_user = params['hmc_auth']['username']
-    password = params['hmc_auth']['password']
     local_path = params['build_config']['build_file']
 
     # Check file exist on HMC
-    list_on_hmc = 'sshpass -p {0} ssh {1}@{2} ls {3}'.format(password, hmc_user, hmc_host, local_path)
-    logger.debug("Executing command: %s", list_on_hmc.replace(password, "*****"))
-    rc, out, err = module.run_command(list_on_hmc)
+    rc, out, err = run_hmc_ssh(module, params, 'ls ' + shlex.quote(local_path))
     logger.debug(rc)
     if rc == 0:
         return True
@@ -388,7 +381,6 @@ def check_image_in_hmc(module, params):
 
 def image_copy_from_local_to_hmc(module, params):
     hmc_host = params['hmc_host']
-    _validate_hmc_host(module, hmc_host)
     hmc_user = params['hmc_auth']['username']
     password = params['hmc_auth']['password']
     local_path = params['build_config']['build_file']
@@ -399,9 +391,14 @@ def image_copy_from_local_to_hmc(module, params):
         local_path = local_path[:local_path.rfind("/")]
         iso_name = params['build_config']['build_file'].split("/")[-1]
 
+    # Every command below is an argument list (no local shell is involved), so user supplied values
+    # are always exactly one argument. '--' ends option parsing so that a value such as
+    # hmc_user='-oProxyCommand=...' cannot be taken as an ssh/scp option.
+    ssh_hmc = ['sshpass', '-p', password, 'ssh', '--', '{0}@{1}'.format(hmc_user, hmc_host)]
+
     if params['state'] == 'upgraded':
         imageFilesUpg = ['base.img', 'disk1.img', 'hmcnetworkfiles.sum', 'img2a', 'img3a']
-        list_cmd = "ls " + local_path
+        list_cmd = ['ls', '--', local_path]
         rc, out, err = module.run_command(list_cmd)
         if rc == 0:
             logger.debug(out)
@@ -412,7 +409,7 @@ def image_copy_from_local_to_hmc(module, params):
             raise ParameterError("not able to list files on mentioned local path")
 
     if params['state'] == 'updated':
-        list_cmd = "ls " + local_path
+        list_cmd = ['ls', '--', local_path]
         rc, out, err = module.run_command(list_cmd)
         if rc == 0:
             files = out.split()
@@ -424,22 +421,38 @@ def image_copy_from_local_to_hmc(module, params):
             logger.debug(err)
             raise ParameterError("not able to list files on mentioned local path")
 
-    mkdir_cmd = 'sshpass -p {0} ssh {1}@{2} mkdir -p network_install'.format(password, hmc_user, hmc_host)
+    # Work out what to copy before touching the HMC. glob replaces the shell's '*' (hidden files are skipped as before).
+    if params['state'] == 'updated' and iso_name != "":
+        scp_opts = []
+        scp_sources = [os.path.join(local_path, iso_name)]
+    else:
+        scp_opts = ['-r']
+        scp_sources = sorted(glob.glob(os.path.join(local_path, '*')))
+        if not scp_sources:
+            raise ParameterError("no files found in local path: %s" % local_path)
+
+    mkdir_cmd = ssh_hmc + ['mkdir', '-p', 'network_install']
     rc1, out1, err1 = module.run_command(mkdir_cmd)
     if rc1 == 1:
         logger.debug(err1)
         raise Error("creation of temporary install directory inside HMC failed")
 
-    scp_cmd = 'sshpass -p {0} scp -r {1}/* {2}@{3}:/home/{2}/network_install'.format(password, local_path, hmc_user, hmc_host)
-    if params['state'] == 'updated' and iso_name != "":
-        scp_cmd = 'sshpass -p {0} scp  {1}/{2} {3}@{4}:/home/{3}/network_install'.format(password, local_path, iso_name, hmc_user, hmc_host)
-    rc2, out2, err2 = module.run_command(scp_cmd, use_unsafe_shell=True)
-    if rc2 == 1:
+    scp_dest = '{0}@{1}:/home/{0}/network_install'.format(hmc_user, hmc_host)
+    scp_cmd = ['sshpass', '-p', password, 'scp'] + scp_opts + ['--'] + scp_sources + [scp_dest]
+    rc2, out2, err2 = module.run_command(scp_cmd)
+    if rc2 != 0:
+        # OpenSSH 9.0+ scp uses SFTP by default, which the HMC does not serve ("Connection closed", rc 255).
+        # Retry once with the legacy SCP protocol (-O). Clients older than 8.7 do not know -O, but they
+        # already use the legacy protocol, so they never reach this retry unless the copy failed for another reason.
+        logger.debug("scp failed (rc=%s): %s. Retrying with legacy protocol (-O)", rc2, err2)
+        scp_cmd = ['sshpass', '-p', password, 'scp', '-O'] + scp_opts + ['--'] + scp_sources + [scp_dest]
+        rc2, out2, err2 = module.run_command(scp_cmd)
+    if rc2 != 0:
         logger.debug(err2)
         remove_image_from_hmc(module, params)
         raise Error("copy of image to hmc failed")
 
-    list_on_hmc = 'sshpass -p {0} ssh {1}@{2} ls network_install/'.format(password, hmc_user, hmc_host)
+    list_on_hmc = ssh_hmc + ['ls', 'network_install/']
     rc3, out3, err3 = module.run_command(list_on_hmc)
     if rc3 == 0:
         if params['state'] == 'upgraded':
@@ -569,10 +582,7 @@ def upgrade_hmc(module, params):
         elif locationType == 'disk' and is_img_in_hmc:
             otherConfig['-D'] = params['build_config']['build_file']
             imageFilesUpg = ['base.img', 'disk1.img', 'hmcnetworkfiles.sum', 'img2a', 'img3a']
-            list_cmd = "sshpass -p {0} ssh {1}@{2} ls {3}".format(password, hmc_user, hmc_host, params['build_config']['build_file'])
-            safe_list_cmd = re.sub(r'(-p\s+)(\S+)', r'\1******', list_cmd, count=1)
-            logger.debug(safe_list_cmd)
-            rc, out, err = module.run_command(list_cmd)
+            rc, out, err = run_hmc_ssh(module, params, 'ls ' + shlex.quote(params['build_config']['build_file']))
             if rc == 0:
                 logger.debug(out)
                 if not all(True if each in out else False for each in imageFilesUpg):
@@ -651,8 +661,7 @@ def update_hmc(module, params):
             if not is_img_in_hmc:
                 iso_file = image_copy_from_local_to_hmc(module, params)
             else:
-                hmc_ls_cmd = "sshpass -p {0} ssh {1}@{2} ls {3}".format(password, hmc_user, hmc_host, params['build_config']['build_file'])
-                rc, out, err = module.run_command(hmc_ls_cmd)
+                rc, out, err = run_hmc_ssh(module, params, 'ls ' + shlex.quote(params['build_config']['build_file']))
                 if rc == 0:
                     files = out.split()
                     iso_count = sum(file.endswith(".iso") for file in files)
