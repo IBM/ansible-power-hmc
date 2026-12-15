@@ -22,7 +22,7 @@ notes:
 description:
     - Lists Hardware Management Console password policy information by password policies or password policy status.
     - Creates a password policy.
-    - Change password policies on the Hardware Management Console to activate, deactivate or modify password policy.
+    - Change password policies on the Hardware Management Console to activate, deactivate, or modify a password policy.
     - Removes a password policy from the Hardware Management Console.
 version_added: 1.0.0
 options:
@@ -115,12 +115,12 @@ options:
     state:
         description:
             - The desired password policy state of the target HMC.
-            - C(present) ensure the target HMC is having the mentioned password policy.
-            - C(modified) ensure the policy on target HMC password is modified.
-            - C(absent) ensure the policy on the target HMC password is removed.
+            - C(present) ensures the target HMC has the specified password policy.
+            - C(modified) ensures the policy on the target HMC is modified.
+            - C(absent) ensures the policy on the target HMC is removed.
             - C(facts) does not change anything on the HMC and returns current policy status/settings of HMC.
-            - C(activated) ensure the policy on the target HMC password is activated.
-            - C(deactivated) ensure the password policy is deactivated on the target HMC.
+            - C(activated) ensures the policy on the target HMC is activated.
+            - C(deactivated) ensures the password policy is deactivated on the target HMC.
         required: true
         type: str
         choices: ['present', 'modified', 'absent', 'facts', 'activated', 'deactivated']

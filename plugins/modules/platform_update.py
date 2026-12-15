@@ -648,7 +648,7 @@ def validate_sub_params(params, value):
                             'system_name', 'vios_update', 'vios_image_name', 'level']
 
         if params.get('all') and params.get('adapter_id'):
-            raise ParameterError("Parameter all and adapter_id are mutually exculsive")
+            raise ParameterError("Parameter all and adapter_id are mutually exclusive")
 
         if not (params.get('all') or params.get('adapter_id')):
             raise ParameterError("either all or adapter_id parameter is required")

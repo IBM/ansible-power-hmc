@@ -20,7 +20,7 @@ author:
     - Sreenidhi (@SreenidhiS1)
 short_description: Create, Copy and Update PowerVM Partition Profiles
 notes:
-    - This module currently support only Processor and Memory configuration.
+    - This module currently supports only Processor and Memory configuration.
     - Copy operation is supported for HMC version >= HMC V11R1.
 description:
     - Creates a new partition profile.

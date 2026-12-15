@@ -151,12 +151,12 @@ options:
         type: str
     mem:
         description:
-            - The value of dedicated memory value in megabytes to create a partition.
+            - The dedicated memory value in megabytes to create a partition.
             - Default value is '2048 MB'.
         type: int
     max_mem:
         description:
-            - The maximum value of dedicated memory value in megabytes to create a partition.
+            - The maximum dedicated memory value in megabytes to create a partition.
             - Default value is '2048 MB'.
             - This parameter can only be used with C(mem).
         type: int
@@ -213,7 +213,7 @@ options:
                 type: str
             vios_name:
                 description:
-                    - VIOS name to which mentioned I(volume_name) is present.
+                    - VIOS name on which the mentioned I(volume_name) is present.
                     - This option is mutually exclusive with I(volume_size).
                 type: str
             volume_size:
@@ -253,7 +253,7 @@ options:
         suboptions:
             vios_name:
                 description:
-                    - The name of the vios in which fc port available.
+                    - The name of the VIOS on which the fc port is available.
                     - This option is mandatory.
                 required: true
                 type: str
@@ -347,8 +347,8 @@ options:
                 type: str
             vm_mac:
                 description:
-                    - mac address of lpar
-                    - Used while installing linux OS on lpar, provided by user
+                    - MAC address of the LPAR.
+                    - Used while installing Linux OS on the LPAR, provided by the user.
                 type: str
             nim_vlan_id:
                 description:
@@ -362,9 +362,9 @@ options:
                 type: str
             timeout:
                 description:
-                    - Max waiting time in mins for OS to bootup fully.
-                    - Min timeout should be more than 10 mins.
-                    - Default value is 60 min.
+                    - Maximum waiting time in minutes for the OS to boot up fully.
+                    - Minimum timeout should be more than 10 minutes.
+                    - Default value is 60 minutes.
                 type: int
     vnic_config:
         description:
@@ -390,7 +390,7 @@ options:
             allowed_macaddr:
                 description:
                     - Setting controls whether the virtual NIC accepts packets with any valid MAC Address.
-                    - Value can be C(All), C(None), C(comma-separated VLAN IDs).
+                    - Value can be C(All), C(None), C(comma-separated Mac-addresses).
                     - Maximum number of MAC Addresses that can be provided is 4.
                     - Default value is C(All).
                     - The value of allowed_macaddr should match the setting if set to C(All), allowed_vlanids should also be C(All)

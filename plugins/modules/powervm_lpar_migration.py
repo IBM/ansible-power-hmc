@@ -39,7 +39,7 @@ options:
         suboptions:
             username:
                 description:
-                    - Username of the HMC to login.
+                    - Username of the HMC to log in.
                 required: true
                 type: str
             password:
@@ -79,7 +79,7 @@ options:
             - If the destination managed system is not managed by the same management console
               that is managing the source managed system, then use this option to specify the IP address
               or host name of the management console that is managing the destination managed system.
-              This option is mandatory for C(authenticate) I(action) and optional for other I(action)
+              This option is mandatory for C(authenticate) I(action) and optional for other I(action).
         type: str
     remote_username:
         description:

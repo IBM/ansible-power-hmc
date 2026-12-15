@@ -43,7 +43,7 @@ options:
         suboptions:
             username:
                 description:
-                    - Username of the HMC to login.
+                    - Username of the HMC to log in.
                 required: true
                 type: str
             password:
@@ -110,8 +110,8 @@ options:
                 choices: [1, 0]
             volume_group_structure:
                 description:
-                    - Option to include the volume groups structure of user.
-                      C(1) to include and C(0) to not include the volume groups structure of user.
+                    - Option to include the volume group structure of the user.
+                      C(1) to include and C(0) to not include the volume group structure of the user.
                       This option is only valid when creating a full VIOS backup.
                 type: int
                 choices: [1, 0]
@@ -543,7 +543,7 @@ def ensure_restore(module, params):
             vios_list = hmc.listViosbk(filter_d)
             vios_list = [item['NAME'] for item in vios_list]
             if attributes['backup_name'] not in vios_list:
-                msg = "The backup file {0} does not exists".format(attributes['backup_name'])
+                msg = "The backup file {0} does not exist".format(attributes['backup_name'])
                 return False, None, msg
             else:
                 try:

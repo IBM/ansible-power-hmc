@@ -30,7 +30,7 @@ notes:
       playbook must be executed in passwordless authentication mode.
 description:
     - Updates the HMC by installing a corrective service package located on an FTP/SFTP/NFS server/Ansible Controller Node/HMC hard disk.
-    - Upgrades the HMC by obtaining  the required  files  from a remote server or from the HMC hard disk. The files are transferred
+    - Upgrades the HMC by obtaining the required files from a remote server or from the HMC hard disk. The files are transferred
       onto a special partition on the HMC hard disk. After the files have been transferred, HMC will boot from this partition
       and perform the upgrade.
     - Update/Upgrade the HMC from IBM Fix Central website

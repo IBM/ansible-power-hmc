@@ -42,7 +42,7 @@ options:
         suboptions:
             username:
                 description:
-                    - Username of the HMC to login.
+                    - Username of the HMC to log in.
                 required: true
                 type: str
             password:
@@ -143,7 +143,7 @@ options:
                 description:
                     - The list of VIOS files and directories to be backed up by the VIOS when starting the upgrade.
                     - If the list is empty or not provided, the upgrade is performed without the C(-b) option.
-                    - Supported only on HMC V11R2 1120 or later.
+                    - Supported only on HMC V11R2 and later.
                     - This option is only valid for C(upgraded).
                 type: list
                 elements: str
@@ -172,9 +172,9 @@ options:
         description:
             - The operation to perform on the VIOS.
             - C(list) lists the available filesets on the VIOS installation media.
-            - C(remove) removes the specified filesets from the system.
+            - C(remove) removes the specified filesets from the VIOS.
             - C(cleanup) removes all incomplete pieces of the previous installation.
-            - C(remove_outdated_filesets) removes all outdated filesets from the system.
+            - C(remove_outdated_filesets) removes all outdated filesets from the VIOS.
         type: str
         choices: ['list', 'remove', 'cleanup', 'remove_outdated_filesets']
     state:

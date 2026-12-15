@@ -46,7 +46,7 @@ options:
     repository:
         description:
             - The repository from which to retrieve the firmware updates. Valid values are ibmwebsite for the IBM service website,
-              ftp for a remote FTP site, sftp for a remote secure FTP (SFTP) site
+              ftp for a remote FTP site, sftp for a remote secure FTP (SFTP) site.
         type: str
         default: ibmwebsite
         choices: ['ibmwebsite', 'ftp', 'sftp']
@@ -85,10 +85,10 @@ options:
     level:
         description:
             - Specify sss to retrieve a specific level of Managed System or Power LIC updates, even if disruptive.
-               sss is the three character identifier of the specific level to retrieve.
-               This is only valid when the LIC type is either Managed System only or Power only.
+              sss is the three-character identifier of the specific level to retrieve.
+              This is only valid when the LIC type is either Managed System only or Power only.
             -  Specify ccc to retrieve a specific level of Managed System LIC updates, even if disruptive.
-               ccc is the three character identifier of the specific level of Managed System LIC updates to retrieve.
+               ccc is the three-character identifier of the specific level of Managed System LIC updates to retrieve.
                This is only valid when the LIC type is Managed System.
             -  Specify release1_level1,release2_level2,... to retrieve specific levels of LIC upgrades, even if disruptive.
                The level specified in each entry indicates the desired level
@@ -353,10 +353,10 @@ def validate_parameters(params):
         passwd = remote_repo['passwd']
         sshkey = remote_repo['sshkey_file']
         if passwd and sshkey:
-            raise ParameterError("'passwd' and 'sshkey_file' are  mutually exclusive")
+            raise ParameterError("'passwd' and 'sshkey_file' are mutually exclusive")
         repository = params['repository']
         if repository == 'ftp' and sshkey is not None:
-            raise ParameterError("'repository:ftp' and 'sshkey_file' are  incompatible")
+            raise ParameterError("'repository:ftp' and 'sshkey_file' are incompatible")
         if repository == 'ibmwebsite':
             raise ParameterError("Value 'ibmwebsite' is incompatible with any 'remote_repo' arguments")
         missing_fields = [f for f in required_fields if not remote_repo.get(f)]

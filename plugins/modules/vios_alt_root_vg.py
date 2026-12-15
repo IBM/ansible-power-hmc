@@ -193,7 +193,7 @@ def validate_parameters(params):
     if opr == 'copy':
         mandatoryList = ['hmc_host', 'hmc_auth', 'system_name', 'vios_name']
         if params['disk_size_policy'] is None and params['targets'] is None:
-            raise ParameterError("Either disk_size_policy or targets should be propvided.")
+            raise ParameterError("Either disk_size_policy or targets should be provided.")
         if params['disk_size_policy'] and params['targets']:
             raise ParameterError("disk_size_policy and targets are mutually exclusive.")
     if opr == 'clean':
