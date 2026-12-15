@@ -422,3 +422,23 @@ Notes
   
 .. _GitHub v1.17.0:
    https://github.com/IBM/ansible-power-hmc/releases/download/v1.17.0/ibm-power_hmc-1.17.0.tar.gz
+
+
+Version 1.18.0
+--------------
+Notes
+  * vios_rules: Support for VIOS rule Capture and Deploy.
+  * vios_update_upgrade: Support for remove, list, cleanup, remove_outdated_filesets operations on VIOS.
+  * vios_maintanance: Support for list and view backup files on VIOS.
+  * vios_update_upgrade: Support for filename parameter during VIOS upgrade.
+  * password_policy: Fix for password policy changeing logged in user password issue
+  
+  Availability
+    * `Galaxy v1.18.0`_
+    * `GitHub v1.18.0`_ 
+  
+.. _Galaxy v1.18.0:
+   https://galaxy.ansible.com/download/ibm-power_hmc-1.18.0.tar.gz
+  
+.. _GitHub v1.18.0:
+   https://github.com/IBM/ansible-power-hmc/releases/download/v1.18.0/ibm-power_hmc-1.18.0.tar.gz
