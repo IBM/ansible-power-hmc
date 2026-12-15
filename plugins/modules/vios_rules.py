@@ -104,7 +104,7 @@ options:
     default_rules:
         description:
             - When C(true), operates on the factory default rules instead of the current rules.
-            - Valid for C(deploy), C(list), and C(diff) states.
+            - Valid for C(deploy), C(rule_list), and C(diff) states.
         type: bool
     show_count:
         description:
@@ -114,12 +114,12 @@ options:
     system_settings:
         description:
             - When C(true), includes current system settings in the output.
-            - Valid for C(list) and C(diff) states.
+            - Valid for C(rule_list) and C(diff) states.
         type: bool
     rules_file:
         description:
             - Path to a user-specified rules file on the VIOS.
-            - Valid for C(import), C(list), C(diff), C(add), C(modify), and C(delete) states.
+            - Valid for C(import), C(rule_list), C(diff), C(add), C(modify), and C(delete) states.
         type: str
     force:
         description:
