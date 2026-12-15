@@ -106,7 +106,7 @@ platform_config_test_data = [
             'platform_config': {'system_firmware_update': {'update_type': 'NoUpdate', 'update_order': 1, 'level': 'latest',
                                                            'sriov_adapter_update': [{'all': True, 'adapter_id': 'adapter1',
                                                                                       'subtype': 'Adapter'}]}}},
-        "ParameterError: Parameter all and adapter_id are mutually exculsive"
+        "ParameterError: Parameter all and adapter_id are mutually exclusive"
     ),
 
     # partition_migration without vios_update or system_firmware_update
