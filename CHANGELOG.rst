@@ -431,7 +431,7 @@ Notes
   * vios_update_upgrade: Support for remove, list, cleanup, remove_outdated_filesets operations on VIOS.
   * vios_maintanance: Support for list and view backup files on VIOS.
   * vios_update_upgrade: Support for filename parameter during VIOS upgrade.
-  * password_policy: Fix for password policy changeing logged in user password issue
+  * password_policy: Fix for password policy changeing logged in user password issue.
   
   Availability
     * `Galaxy v1.18.0`_
