@@ -26,7 +26,7 @@ test_data = [
 
     # Both targets and disk size policy is not provided
     ({'hmc_host': "0.0.0.0", 'hmc_auth': hmc_auth, 'state': 'copy', 'system_name': 'sys', 'vios_name': 'vios', 'targets': None, 'disk_size_policy': None},
-     "ParameterError: Either disk_size_policy or targets should be propvided."),
+     "ParameterError: Either disk_size_policy or targets should be provided."),
 
     # Both targets and disk size policy are provided
     ({'hmc_host': "0.0.0.0", 'hmc_auth': hmc_auth, 'state': 'copy', 'system_name': 'sys', 'vios_name': 'vios', 'targets': 'disk', 'disk_size_policy': 'min'},

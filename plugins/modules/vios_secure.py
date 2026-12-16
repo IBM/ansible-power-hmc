@@ -69,7 +69,7 @@ options:
         suboptions:
             username:
                 description:
-                    - Username of the HMC to login.
+                    - Username of the HMC to log in.
                 required: true
                 type: str
             password:
@@ -118,7 +118,7 @@ options:
         type: bool
     reload:
         description:
-            - Specifies this option for deleting ODM rules and the default values are loaded from the /home/ios/security/viosecure.ctl file
+            - Specifies this option for deleting ODM rules and the default values are loaded from the /home/ios/security/viosecure.ctl file.
             - For enabling the firewall rules for first time this option is required along with C(active) option.
             - This option is only valid for C(setting_firewall) state.
         type: bool
@@ -241,7 +241,7 @@ def validate_parameters(params):
     if opr == 'setting_security':
         unsupportedList = ['ip_version', 'firewall_config', 'active', 'reload']
         if params['level'] is None and params['file'] is None:
-            raise ParameterError("Either level or file parameter should be propvided.")
+            raise ParameterError("Either level or file parameter should be provided.")
         if params['level'] and params['file']:
             raise ParameterError("level and file parameter are mutually exclusive.")
     if opr == 'setting_firewall':

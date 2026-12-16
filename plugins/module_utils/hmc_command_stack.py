@@ -64,6 +64,8 @@ class HmcCommandStack():
                'LSSVCEVENTS': 'lssvcevents',
                'VIOSECURE': 'viosecure',
                'LSMAP': 'lsmap',
+               'RULES': 'rules',
+               'VIOSBR': 'viosbr',
                }
 
     HMC_CMD_OPT = {'LSHMC': {'-N': ' -n ',
@@ -495,6 +497,7 @@ class HmcCommandStack():
                                '-M': ' -m ',
                                '-P': ' -p ',
                                '--ID': ' --id ',
+                               '-B': ' -b ',
                                '-N': ' -n ',
                                '-F': ' -f ',
                                '-H': ' -h ',
@@ -542,6 +545,16 @@ class HmcCommandStack():
                                  '-REMOTE': ' -remote ',
                                  '-ADDRESS': ' -address ',
                                  '-TIMEOUT': ' -timeout '},
+                   'RULES': {'-O': ' -o ',
+                             '-L': ' -l ',
+                             '-T': ' -t ',
+                             '-A': ' -a ',
+                             '-D': ' -d ',
+                             '-N': ' -n ',
+                             '-S': ' -s ',
+                             '-F': ' -f ',
+                             '-FORCE': ' -F ',
+                             },
                    'LSMAP': {'-VADAPTER': ' -vadapter ',
                              '-PLC': ' -plc ',
                              '-ALL': ' -all ',
@@ -560,7 +573,12 @@ class HmcCommandStack():
                              '-VTD': ' -vtd ',
                              '-SUSPEND': ' -suspend ',
                              '-CLUSTERNAME': '-clustername',
-                             '-HOSTNAME': '-hostname'}
+                             '-HOSTNAME': '-hostname'},
+                   'VIOSBR': {'-VIEW': ' -view ',
+                              '-LIST': ' -list ',
+                              '-FILE': ' -file ',
+                              '-TYPE': ' -type ',
+                              '-MAPPING': ' -mapping '},
                    }
 
     def filterBuilder(self, cmdKey, configOptionsDict):

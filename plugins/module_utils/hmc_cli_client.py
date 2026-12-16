@@ -2,9 +2,22 @@ from __future__ import absolute_import, division, print_function
 __metaclass__ = type
 import logging
 import os
+import re
 from collections import OrderedDict
 from ansible_collections.ibm.power_hmc.plugins.module_utils.hmc_exceptions import HmcError
+from ansible_collections.ibm.power_hmc.plugins.module_utils.hmc_exceptions import ParameterError
 logger = logging.getLogger(__name__)
+
+# Whitelist: valid IPv4, IPv6, and hostname/FQDN characters only
+_SAFE_HOST = re.compile(
+    r'^('
+    r'(\d{1,3}\.){3}\d{1,3}'                               # IPv4
+    r'|'
+    r'[0-9a-fA-F:]{2,39}'                                  # IPv6
+    r'|'
+    r'[a-zA-Z0-9]([a-zA-Z0-9_\-\.]{0,251}[a-zA-Z0-9])?'  # hostname / FQDN (underscore allowed)
+    r')$'
+)
 
 
 def resolve_return_code(rc):
@@ -30,6 +43,12 @@ class HmcCliConnection:
     # Constructor for HmcCliConnection
     #
     def __init__(self, module, ip, username, password):
+        if ip is None:
+            raise ParameterError("mandatory parameter 'hmc_host' is missing")
+        ip = ip.strip()
+        if not _SAFE_HOST.match(ip):
+            raise ParameterError("Invalid hmc_host value: '%s'. "
+                                 "Must be a valid IPv4, IPv6, or hostname." % ip)
         self.ip = ip
         self.pwd = password
         self.user = username
@@ -39,12 +58,12 @@ class HmcCliConnection:
         stderr = None
         stdout = None
 
-        host_key_ignore = ''
+        ssh_opts = []
         ssh_private_key_file = None
         # This env 'ANSIBLE_HOST_KEY_CHECKING' only will work in case if it is set as environment variable
         # All other options like from ansible config file or inventory file wont work
         if os.environ.get('ANSIBLE_HOST_KEY_CHECKING') in ['False', 'false', 'FALSE', '0', 'no', 'No', 'NO']:
-            host_key_ignore = ' -o StrictHostKeyChecking=no '
+            ssh_opts = ['-o', 'StrictHostKeyChecking=no']
 
         # This env 'ANSIBLE_PRIVTAE_KEY_FILE' takes the input of ssh private key file with absolute path
         if os.environ.get('ANSIBLE_PRIVATE_KEY_FILE'):
@@ -52,14 +71,20 @@ class HmcCliConnection:
 
         logger.debug("COMMAND: %s", cmd)
 
+        # The command is built as an argument list and no local shell is involved, so user supplied values
+        # (user, password, key file, cmd) are always exactly one argument. '--' ends ssh option parsing so a
+        # user such as '-oProxyCommand=...' cannot be taken as an option. 'cmd' is delivered as a single
+        # argument, exactly as the former single-quoted form did, for the HMC shell to interpret.
+        destination = '{0}@{1}'.format(self.user, self.ip)
         if self.pwd:
-            ssh_hmc_cmd = "sshpass -p  '{0}' ssh '{1}'@{2} {3} '{4}'".format(self.pwd, self.user, self.ip, host_key_ignore, cmd)
+            ssh_hmc_cmd = ['sshpass', '-p', self.pwd, 'ssh'] + ssh_opts + ['--', destination, cmd]
         elif ssh_private_key_file:
-            ssh_hmc_cmd = "ssh -i '{0}' '{1}'@{2} {3} '{4}'".format(ssh_private_key_file, self.user, self.ip, host_key_ignore, cmd)
+            ssh_hmc_cmd = ['ssh', '-i', ssh_private_key_file] + ssh_opts + ['--', destination, cmd]
         else:
-            ssh_hmc_cmd = "ssh '{0}'@{1} {2} '{3}'".format(self.user, self.ip, host_key_ignore, cmd)
+            ssh_hmc_cmd = ['ssh'] + ssh_opts + ['--', destination, cmd]
 
-        status_code, stdout, stderr = self.module.run_command(ssh_hmc_cmd, use_unsafe_shell=True)
+        # expand_user_and_vars=False keeps '$' and '~' in passwords/commands literal (no shell, no expansion)
+        status_code, stdout, stderr = self.module.run_command(ssh_hmc_cmd, expand_user_and_vars=False)
 
         if status_code != 0:
             stderr = stderr.replace("\n", "").replace("\r", "").replace("\\", "")

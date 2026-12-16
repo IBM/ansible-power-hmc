@@ -20,7 +20,7 @@ author:
 short_description: Creation and management of Virtual I/O Server partition
 notes:
     - Only state=present, action=install and action=accept_license operations support passwordless authentication.
-    - I(install) action parameters C(nim_gateway) and C(nim_subnetmask) are deprecated now and will be removed from future versions
+    - I(install) action parameters C(nim_gateway) and C(nim_subnetmask) are deprecated now and will be removed in future versions
       and as a replacement C(vios_gateway) and C(vios_subnetmask) can be used from now onwards.
 description:
     - "Creates VIOS partition"
@@ -82,13 +82,13 @@ options:
     nim_vlan_id:
         description:
             - Specifies the VLANID(0 to 4094) to use for tagging Ethernet frames during network install for virtual network communication.
-            - Default value is 0
+            - Default value is 0.
             - valid only for C(action) = I(install)
         type: str
     nim_vlan_priority:
         description:
             - Specifies the VLAN priority (0 to 7) to use for tagging Ethernet frames during network install for virtual network communication.
-            - Default value is 0
+            - Default value is 0.
             - valid only for C(action) = I(install)
         type: str
     nim_gateway:

@@ -34,13 +34,13 @@ setting_security_test_data = [
     ({'hmc_host': 'hmc_host', 'hmc_auth': hmc_auth, 'state': 'setting_security', 'system_name': 'sys',
       'vios_name': 'vios', 'level': None, 'rule': None, 'file': None, 'firewall_config': None,
       'ip_version': None, 'active': None, 'reload': None},
-     "ParameterError: Either level or file parameter should be propvided."),
+     "ParameterError: Either level or file parameter should be provided."),
 
     # Providing both level and file parameter
     ({'hmc_host': 'hmc_host', 'hmc_auth': hmc_auth, 'state': 'setting_security', 'system_name': 'sys',
       'vios_name': 'vios', 'level': None, 'rule': None, 'file': None, 'firewall_config': None,
       'ip_version': None, 'active': None, 'reload': None},
-     "ParameterError: Either level or file parameter should be propvided."),
+     "ParameterError: Either level or file parameter should be provided."),
 
     # Not providing vios_name parameter
     ({'hmc_host': 'hmc_host', 'hmc_auth': hmc_auth, 'state': 'setting_security', 'system_name': 'sys',

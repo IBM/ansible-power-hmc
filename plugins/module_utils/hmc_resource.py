@@ -50,10 +50,11 @@ class Hmc():
     def pingTest(self, i_host):
         pattern = re.compile(r"(\d) (packets\s)?received")
         report = ("No response", "Partial Response", "Alive")
-        cmd = "ping -c 2 " + i_host.strip()
+        # '--' ends option parsing so a value starting with '-' can never be taken as a ping option
+        cmd = ["ping", "-c", "2", "--", i_host.strip()]
 
         result = 'No response'
-        rc, stdout_value, stderr_value = self.hmcconn.module.run_command(cmd, use_unsafe_shell=True)
+        rc, stdout_value, stderr_value = self.hmcconn.module.run_command(cmd)
 
         if isinstance(stdout_value, bytes):
             stdout_value = stdout_value.decode('ascii')
@@ -67,10 +68,12 @@ class Hmc():
     def sshTest(self, i_host, u_host):
         pattern = re.compile(r"Alive")
         report = ("No response", "Alive")
-        cmd = "ssh -o ConnectTimeout=5 -o Batchmode=yes " + u_host.strip() + "@" + i_host.strip() + " echo 'Alive'"
+        # '--' ends ssh option parsing so a user such as '-oProxyCommand=...' can never be taken as an ssh option
+        cmd = ["ssh", "-o", "ConnectTimeout=5", "-o", "Batchmode=yes", "--",
+               u_host.strip() + "@" + i_host.strip(), "echo", "Alive"]
 
         result = report[0]
-        rc, stdout_value, stderr_value = self.hmcconn.module.run_command(cmd, use_unsafe_shell=True)
+        rc, stdout_value, stderr_value = self.hmcconn.module.run_command(cmd)
 
         if isinstance(stdout_value, bytes):
             stdout_value = stdout_value.decode('ascii')
@@ -1032,6 +1035,51 @@ class Hmc():
             vios_version += self.OPT['VIOSVRCMD']['--ID'] + configDict['vios_id']
         return self.hmcconn.execute(vios_version)
 
+    def list_vios_filesets(self, configDict=None):
+        cmd = 'updateios -list -dev ' + configDict['device']
+        vios_cmd = ''
+        vios_cmd += self.CMD['VIOSVRCMD'] + self.OPT['VIOSVRCMD']['-M'] + configDict['system_name'] + \
+            self.OPT['VIOSVRCMD']['-C'] + '"' + cmd + '"'
+        if configDict['vios_name'] is not None:
+            vios_cmd += self.OPT['VIOSVRCMD']['-P'] + configDict['vios_name']
+        elif configDict['vios_id'] is not None:
+            vios_cmd += self.OPT['VIOSVRCMD']['--ID'] + configDict['vios_id']
+        return self.hmcconn.execute(vios_cmd)
+
+    def remove_vios_filesets(self, configDict=None):
+        filesets = configDict['filesets'] if isinstance(configDict['filesets'], str) else ' '.join(configDict['filesets'])
+        cmd = 'updateios -remove ' + filesets
+        vios_cmd = ''
+        vios_cmd += self.CMD['VIOSVRCMD'] + self.OPT['VIOSVRCMD']['-M'] + configDict['system_name'] + \
+            self.OPT['VIOSVRCMD']['-C'] + '"' + cmd + '"'
+        if configDict['vios_name'] is not None:
+            vios_cmd += self.OPT['VIOSVRCMD']['-P'] + configDict['vios_name']
+        elif configDict['vios_id'] is not None:
+            vios_cmd += self.OPT['VIOSVRCMD']['--ID'] + configDict['vios_id']
+        return self.hmcconn.execute(vios_cmd)
+
+    def cleanup_vios(self, configDict=None):
+        cmd = 'updateios -cleanup'
+        vios_cmd = ''
+        vios_cmd += self.CMD['VIOSVRCMD'] + self.OPT['VIOSVRCMD']['-M'] + configDict['system_name'] + \
+            self.OPT['VIOSVRCMD']['-C'] + '"' + cmd + '"'
+        if configDict['vios_name'] is not None:
+            vios_cmd += self.OPT['VIOSVRCMD']['-P'] + configDict['vios_name']
+        elif configDict['vios_id'] is not None:
+            vios_cmd += self.OPT['VIOSVRCMD']['--ID'] + configDict['vios_id']
+        return self.hmcconn.execute(vios_cmd)
+
+    def remove_outdated_vios_filesets(self, configDict=None):
+        cmd = 'updateios -remove_outdated_filesets'
+        vios_cmd = ''
+        vios_cmd += self.CMD['VIOSVRCMD'] + self.OPT['VIOSVRCMD']['-M'] + configDict['system_name'] + \
+            self.OPT['VIOSVRCMD']['-C'] + '"' + cmd + '"'
+        if configDict['vios_name'] is not None:
+            vios_cmd += self.OPT['VIOSVRCMD']['-P'] + configDict['vios_name']
+        elif configDict['vios_id'] is not None:
+            vios_cmd += self.OPT['VIOSVRCMD']['--ID'] + configDict['vios_id']
+        return self.hmcconn.execute(vios_cmd)
+
     def updatevios(self, state, configDict=None):
         updviosbk_cmd = ''
         if state == 'updated':
@@ -1046,6 +1094,8 @@ class Hmc():
         for key in option_map:
             if configDict[key] is not None:
                 updviosbk_cmd += self.OPT['UPDVIOS'][option_map[key]] + configDict[key]
+        if state == 'upgraded' and configDict.get('vios_backup_files'):
+            updviosbk_cmd += self.OPT['UPDVIOS']['-B'] + configDict['vios_backup_files']
         if configDict['restart'] is not None:
             updviosbk_cmd += self.OPT['UPDVIOS']['--RESTART']
         if configDict['save'] is not None:
@@ -1097,6 +1147,42 @@ class Hmc():
         if params['display_attributes'] is not None:
             svc_events_cmd += self.OPT['LSSVCEVENTS']['-F'] + ','.join(params['display_attributes'])
         return self.hmcconn.execute(svc_events_cmd)
+
+    def create_rules_command(self, params):
+        opr = params['state']
+        # Map Ansible state name to the actual VIOS rules -o operation value
+        vios_opr = 'list' if opr == 'rule_list' else opr
+        rules_cmd = self.CMD['RULES'] + self.OPT['RULES']['-O'] + vios_opr
+
+        if opr in ('add', 'modify', 'delete'):
+            if params['device_instance'] is not None:
+                rules_cmd += self.OPT['RULES']['-L'] + str(params['device_instance'])
+            elif params['device_type'] is not None:
+                rules_cmd += self.OPT['RULES']['-T'] + str(params['device_type'])
+            if params['attribute'] is not None:
+                rules_cmd += self.OPT['RULES']['-A'] + str(params['attribute'])
+
+        if opr in ('deploy', 'rule_list', 'diff'):
+            if params.get('default_rules'):
+                rules_cmd += self.OPT['RULES']['-D']
+
+        if opr in ('rule_list', 'diff'):
+            if params.get('system_settings'):
+                rules_cmd += self.OPT['RULES']['-S']
+
+        if opr == 'diff':
+            if params.get('show_count'):
+                rules_cmd += self.OPT['RULES']['-N']
+
+        if opr in ('import', 'rule_list', 'diff', 'add', 'modify', 'delete'):
+            if params.get('rules_file') is not None:
+                rules_cmd += self.OPT['RULES']['-F'] + str(params['rules_file'])
+
+        if opr == 'import':
+            if params.get('force'):
+                rules_cmd += self.OPT['RULES']['-FORCE']
+
+        return rules_cmd
 
     def create_viosecure_command(self, params, fields):
         option_map = {'port': '-PORT', 'interface': '-INTERFACE', 'remote': '-REMOTE', 'address': '-ADDRESS', 'timeout': '-TIMEOUT'}
@@ -1169,3 +1255,18 @@ class Hmc():
         else:
             cmd += self.OPT['LSMAP']['-ALL']
         cmd += ' -fmt' + ' , '
+
+    def create_viosbr_command(self, action, attributes):
+        # action is 'list' or 'view'; attributes is the module 'attributes' dict
+        viosbr_cmd = self.CMD['VIOSBR'] + self.OPT['VIOSBR']['-VIEW']
+        if action == 'list':
+            viosbr_cmd += self.OPT['VIOSBR']['-LIST']
+            if attributes.get('dir') is not None:
+                viosbr_cmd += str(attributes['dir'])
+        elif action == 'view':
+            viosbr_cmd += self.OPT['VIOSBR']['-FILE'] + str(attributes['view_backup_file'])
+            if attributes.get('devtype') is not None:
+                viosbr_cmd += self.OPT['VIOSBR']['-TYPE'] + str(attributes['devtype'])
+            if attributes.get('mapping'):
+                viosbr_cmd += self.OPT['VIOSBR']['-MAPPING']
+        return viosbr_cmd.strip()

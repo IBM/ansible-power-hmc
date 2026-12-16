@@ -648,7 +648,7 @@ def validate_sub_params(params, value):
                             'system_name', 'vios_update', 'vios_image_name', 'level']
 
         if params.get('all') and params.get('adapter_id'):
-            raise ParameterError("Parameter all and adapter_id are mutually exculsive")
+            raise ParameterError("Parameter all and adapter_id are mutually exclusive")
 
         if not (params.get('all') or params.get('adapter_id')):
             raise ParameterError("either all or adapter_id parameter is required")
@@ -1146,7 +1146,10 @@ def platform_update(module):
                     adapter["vios_name"] = vios_name
                     all_io_updates.append(adapter)
 
-    hmc_conn = HmcCliConnection(module, hmc_host, hmc_user, password)
+    try:
+        hmc_conn = HmcCliConnection(module, hmc_host, hmc_user, password)
+    except ParameterError as e:
+        module.fail_json(msg=str(e))
     hmc = Hmc(hmc_conn)
 
     sys_list = (
@@ -1471,7 +1474,10 @@ def facts(module):
     changed = False
     hmc_conn = None
 
-    hmc_conn = HmcCliConnection(module, hmc_host, hmc_user, password)
+    try:
+        hmc_conn = HmcCliConnection(module, hmc_host, hmc_user, password)
+    except ParameterError as e:
+        module.fail_json(msg=str(e))
     hmc = Hmc(hmc_conn)
     sys_list = (
         hmc.list_all_managed_system_details(config_F="name") + hmc.list_all_managed_system_details(config_F="type_model*serial_num")

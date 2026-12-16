@@ -106,7 +106,7 @@ platform_config_test_data = [
             'platform_config': {'system_firmware_update': {'update_type': 'NoUpdate', 'update_order': 1, 'level': 'latest',
                                                            'sriov_adapter_update': [{'all': True, 'adapter_id': 'adapter1',
                                                                                       'subtype': 'Adapter'}]}}},
-        "ParameterError: Parameter all and adapter_id are mutually exculsive"
+        "ParameterError: Parameter all and adapter_id are mutually exclusive"
     ),
 
     # partition_migration without vios_update or system_firmware_update
@@ -904,3 +904,46 @@ def test_call_platform_config_payload(mocker, platform_config_test_input, expect
     cleanup_data = hmc_module.cleanup_entries(platform_config_test_input)
     result = hmc_module.map_entries(cleanup_data)
     assert result == expected
+
+
+class FailJsonCalled(Exception):
+    pass
+
+
+class FailJsonModule:
+    def __init__(self, params):
+        self.params = params
+
+    def fail_json(self, msg):
+        raise FailJsonCalled(msg)
+
+
+invalid_host_data = ["bad host;x", "-oProxyCommand=x", None]
+
+
+@pytest.mark.parametrize("bad_host", invalid_host_data)
+def test_facts_invalid_hmc_host_calls_fail_json(mocker, bad_host):
+    hmc_module = importlib.import_module(IMPORT_HMC_PLATFORM_UPDATE)
+    mocker.patch.object(hmc_module, 'validate_parameters')
+    hmc_cls = mocker.patch.object(hmc_module, 'Hmc', autospec=True)
+    module = FailJsonModule({'hmc_host': bad_host, 'hmc_auth': hmc_auth, 'state': 'facts', 'system_name': 'sys'})
+
+    with pytest.raises(FailJsonCalled) as excinfo:
+        hmc_module.facts(module)
+
+    assert "hmc_host" in str(excinfo.value)
+    hmc_cls.assert_not_called()
+
+
+@pytest.mark.parametrize("bad_host", invalid_host_data)
+def test_platform_update_invalid_hmc_host_calls_fail_json(mocker, bad_host):
+    hmc_module = importlib.import_module(IMPORT_HMC_PLATFORM_UPDATE)
+    mocker.patch.object(hmc_module, 'validate_parameters')
+    hmc_cls = mocker.patch.object(hmc_module, 'Hmc', autospec=True)
+    module = FailJsonModule({'hmc_host': bad_host, 'hmc_auth': hmc_auth, 'system_name': 'sys', 'platform_config': {}})
+
+    with pytest.raises(FailJsonCalled) as excinfo:
+        hmc_module.platform_update(module)
+
+    assert "hmc_host" in str(excinfo.value)
+    hmc_cls.assert_not_called()

@@ -42,7 +42,7 @@ options:
         suboptions:
             username:
                 description:
-                    - Username of the HMC to login.
+                    - Username of the HMC to log in.
                 required: true
                 type: str
             password:
@@ -119,7 +119,7 @@ options:
                 required: True
             vios_name:
                 description:
-                    - Virtual IO Server name of the Disk belongs to.
+                    - Virtual IO Server name that the Disk belongs to.
                 type: str
                 required: True
             target_name:
@@ -151,7 +151,7 @@ options:
                 required: True
             vios_name:
                 description:
-                    - Virtual IO Server name of the Fibre Channel Port belongs to.
+                    - Virtual IO Server name that the Fibre Channel Port belongs to.
                 type: str
                 required: True
             wwpn_pair:

@@ -98,9 +98,8 @@ def run_hmc_adhoc_command(module, params):
     changed = False
     result = None
 
-    hmc_conn = HmcCliConnection(module, hmc_host, hmc_user, password)
-
     try:
+        hmc_conn = HmcCliConnection(module, hmc_host, hmc_user, password)
         result = hmc_conn.execute(cmd)
         output = (result.strip('\n')).split('\n')
         changed = True
